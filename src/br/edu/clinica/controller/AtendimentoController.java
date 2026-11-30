@@ -30,8 +30,23 @@ public class AtendimentoController {
 
     public void encaminharPaciente(){
         view.titulo("Chain of Responsibility — Encaminhamento");
+        // Paciente recém-chegado, sem classificação de risco: a cadeia o envia à Triagem.
         var p = new Paciente("Bruno", "111.222.333-44");
         encaminhamentoService.encaminhar(p);
+
+        // Pacientes já triados: cada caso é resolvido por um elo diferente da cadeia.
+        encaminhamentoService.encaminhar(new SolicitacaoEncaminhamento(
+                new Paciente("Fernanda", "555.666.777-88"), "Dor torácica intensa",
+                ClassificacaoRisco.VERMELHO, "Cardiologia"));
+        encaminhamentoService.encaminhar(new SolicitacaoEncaminhamento(
+                new Paciente("Gabriel", "666.777.888-99"), "Dor no joelho há 3 semanas",
+                ClassificacaoRisco.VERDE, "Ortopedia"));
+        encaminhamentoService.encaminhar(new SolicitacaoEncaminhamento(
+                new Paciente("Helena", "777.888.999-00"), "Febre e tosse há 2 dias",
+                ClassificacaoRisco.AMARELO, null));
+        encaminhamentoService.encaminhar(new SolicitacaoEncaminhamento(
+                new Paciente("João", "888.999.000-11"), "Manchas na pele",
+                ClassificacaoRisco.AZUL, "Dermatologia"));
         view.linha();
     }
 

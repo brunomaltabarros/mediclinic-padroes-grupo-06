@@ -1,0 +1,25 @@
+classDiagram
+    direction TB
+    class EncaminhamentoService {
+        -EncaminhamentoHandler cadeia
+        +cadeiaPadrao()$ EncaminhamentoHandler
+        +encaminhar(solicitacao) Encaminhamento
+        +encaminhar(paciente) Encaminhamento
+    }
+    class EncaminhamentoHandler {
+        <<abstract>>
+        -EncaminhamentoHandler proximo
+        +setProximo(proximo) EncaminhamentoHandler
+        +encadear(elos...)$ EncaminhamentoHandler
+        +encaminhar(solicitacao) Encaminhamento
+        #nome()* String
+        #podeTratar(solicitacao)* boolean
+        #destino(solicitacao)* String
+        #motivo(solicitacao)* String
+    }
+    EncaminhamentoService --> EncaminhamentoHandler : primeiro elo
+    EncaminhamentoHandler --> EncaminhamentoHandler : proximo
+    EncaminhamentoHandler <|-- TriagemHandler
+    EncaminhamentoHandler <|-- EmergenciaHandler
+    EncaminhamentoHandler <|-- EspecialistaHandler
+    EncaminhamentoHandler <|-- ClinicoGeralHandler
