@@ -1,1 +1,224 @@
-# projeto-padroes-comportamentais
+# MediClinic — Padrões Comportamentais (GoF)
+
+Aplicação de padrões comportamentais do GoF no **MediClinic**, um pseudo-sistema de clínica médica em Java.
+Cada integrante implementou um padrão para resolver um problema de organização do código, mantendo a
+estrutura original do projeto (`controller → service → model/view`).
+
+Repositório-base: [viniciusjlc/projeto-padroes-comportamentais](https://github.com/viniciusjlc/projeto-padroes-comportamentais)
+
+## Grupo
+
+**Grupo:** 06
+
+**Repositório coletivo:** https://github.com/brunomaltabarros/mediclinic-padroes-grupo-06
+
+| Integrante | GitHub | Padrão | Ponto de partida no código | Relatório |
+|---|---|---|---|---|
+| Bruno Malta Barros | [brunomaltabarros](https://github.com/brunomaltabarros) | Chain of Responsibility | `EncaminhamentoService` | [relatório](docs/relatorios/relatorio-bruno-chain-of-responsibility.md) |
+| Luis _(sobrenome)_ | [LuisGuilherme1127](https://github.com/LuisGuilherme1127) | Iterator | `FilaService` | _(a adicionar)_ |
+| Yuri _(sobrenome)_ | [YuriDeMarco](https://github.com/YuriDeMarco) | Mediator | `ComunicacaoService` | _(a adicionar)_ |
+| Italo _(sobrenome)_ | _(a adicionar)_ | Command | `AtendimentoService` | _(a adicionar)_ |
+
+### Análise cruzada (Parte 3 dos relatórios)
+
+Cada integrante analisa o padrão de um colega, em ciclo, para que os quatro padrões sejam analisados:
+
+| Integrante | Padrão analisado | Implementado por |
+|---|---|---|
+| Bruno | Command | Italo |
+| Italo | Mediator | Yuri |
+| Yuri | Iterator | Luis |
+| Luis | Chain of Responsibility | Bruno |
+
+## Pré-requisitos
+
+- **JDK 21 ou superior** (o projeto IntelliJ está configurado com JDK 22, que também funciona).
+- **Maven 3.9+**. Os testes usam JUnit 5, baixado automaticamente pelo Maven.
+- **IntelliJ IDEA**: abra a pasta do projeto e, quando aparecer o aviso, clique em **Load Maven Project**.
+  Assim a pasta `test/` é reconhecida e os testes podem ser executados pela IDE.
+
+## Como executar
+
+Demonstração completa (executa a seção de cada padrão em sequência):
+
+```bash
+mvn compile exec:java
+```
+
+Pelo IntelliJ: executar a classe `br.edu.clinica.main.ClinicaMain`.
+
+## Como testar
+
+Todos os testes do projeto:
+
+```bash
+mvn test
+```
+
+O console exibe a árvore de testes com nomes descritivos (`@DisplayName`). O teste
+`ClinicaMainTest` garante que a demonstração completa continua funcionando depois das alterações de
+todos os integrantes.
+
+Para executar apenas os testes de um padrão, use o filtro indicado na seção de cada um. As aspas
+fazem o comando funcionar no bash, no CMD e no PowerShell.
+
+## Estrutura do projeto
+
+```
+pom.xml                         build Maven (aponta para src/ e test/, sem mover arquivos)
+src/br/edu/clinica/
+├── main/ClinicaMain.java       demonstração de todos os padrões
+├── controller/                 chamam os services e organizam a demonstração
+├── service/                    regras de negócio (um service por padrão)
+│   └── encaminhamento/         Chain of Responsibility
+├── model/                      entidades e objetos de valor
+└── view/ConsoleView.java
+test/br/edu/clinica/            testes automatizados (JUnit 5), espelhando os pacotes de src/
+docs/relatorios/                relatórios individuais
+```
+
+---
+
+## Padrões implementados
+
+### Chain of Responsibility — Bruno Malta Barros
+
+**Problema.** O `EncaminhamentoService` original tinha apenas um `println` e um `TODO`. Para decidir o
+destino de um paciente (triagem, pronto-socorro, especialista ou clínico geral), a evolução natural seria
+um único método com uma sequência de `if/else`, acoplado a todos os setores e que precisaria ser editado
+a cada nova regra.
+
+**Solução.** A decisão foi distribuída em uma cadeia de handlers. Cada elo verifica se a solicitação é
+responsabilidade dele; se não for, a repassa ao próximo:
+
+```
+Triagem → Emergência → Especialista → Clínico Geral
+```
+
+| Elo | Trata quando… | Destino |
+|---|---|---|
+| `TriagemHandler` | o paciente ainda não tem classificação de risco | Triagem de Enfermagem |
+| `EmergenciaHandler` | risco VERMELHO ou LARANJA | Pronto-Socorro |
+| `EspecialistaHandler` | há indicação de uma especialidade disponível na unidade | Ambulatório da especialidade |
+| `ClinicoGeralHandler` | risco AMARELO, VERDE ou AZUL (inclusive especialidade indisponível) | Clínico Geral |
+
+```mermaid
+classDiagram
+    direction LR
+    class EncaminhamentoService {
+        -EncaminhamentoHandler cadeia
+        +cadeiaPadrao()$ EncaminhamentoHandler
+        +encaminhar(SolicitacaoEncaminhamento) Encaminhamento
+        +encaminhar(Paciente) Encaminhamento
+    }
+    class EncaminhamentoHandler {
+        <<abstract>>
+        -EncaminhamentoHandler proximo
+        +setProximo(EncaminhamentoHandler) EncaminhamentoHandler
+        +encadear(primeiro, demais...)$ EncaminhamentoHandler
+        +encaminhar(SolicitacaoEncaminhamento) Encaminhamento
+        #nome()* String
+        #podeTratar(SolicitacaoEncaminhamento)* boolean
+        #destino(SolicitacaoEncaminhamento)* String
+        #motivo(SolicitacaoEncaminhamento)* String
+    }
+    EncaminhamentoService --> EncaminhamentoHandler : primeiro elo
+    EncaminhamentoHandler --> EncaminhamentoHandler : proximo
+    EncaminhamentoHandler <|-- TriagemHandler
+    EncaminhamentoHandler <|-- EmergenciaHandler
+    EncaminhamentoHandler <|-- EspecialistaHandler
+    EncaminhamentoHandler <|-- ClinicoGeralHandler
+```
+
+**Classes criadas e modificadas**
+
+| Arquivo | Situação | Papel |
+|---|---|---|
+| `src/br/edu/clinica/service/encaminhamento/EncaminhamentoHandler.java` | criado | Handler abstrato: guarda o próximo elo e faz o repasse |
+| `src/br/edu/clinica/service/encaminhamento/TriagemHandler.java` | criado | ConcreteHandler |
+| `src/br/edu/clinica/service/encaminhamento/EmergenciaHandler.java` | criado | ConcreteHandler |
+| `src/br/edu/clinica/service/encaminhamento/EspecialistaHandler.java` | criado | ConcreteHandler |
+| `src/br/edu/clinica/service/encaminhamento/ClinicoGeralHandler.java` | criado | ConcreteHandler |
+| `src/br/edu/clinica/model/SolicitacaoEncaminhamento.java` | criado | Requisição que percorre a cadeia |
+| `src/br/edu/clinica/model/Encaminhamento.java` | criado | Resultado (destino, motivo e trilha percorrida) |
+| `src/br/edu/clinica/model/ClassificacaoRisco.java` | criado | Classificação de risco (Protocolo de Manchester) |
+| `src/br/edu/clinica/service/EncaminhamentoService.java` | modificado | Client: monta a cadeia e envia a solicitação ao 1º elo |
+| `src/br/edu/clinica/controller/AtendimentoController.java` | modificado (só `encaminharPaciente()`) | Demonstra cinco cenários |
+| `test/br/edu/clinica/service/encaminhamento/CadeiaEncaminhamentoTest.java` | criado | Testes da cadeia |
+| `test/br/edu/clinica/service/EncaminhamentoServiceTest.java` | criado | Testes do service |
+
+**Como verificar**
+
+```bash
+mvn test "-Dtest=*Encaminhamento*"
+```
+
+Resultado esperado: 16 testes aprovados. Na demonstração (`mvn compile exec:java`), a seção
+**Chain of Responsibility — Encaminhamento** mostra o percurso de cada paciente pela cadeia:
+
+| Paciente | Situação | Percurso | Destino |
+|---|---|---|---|
+| Bruno | sem classificação de risco | Triagem | Triagem de Enfermagem |
+| Fernanda | VERMELHO + indicação de Cardiologia | Triagem → Emergência | Pronto-Socorro |
+| Gabriel | VERDE + Ortopedia | … → Especialista | Ambulatório de Ortopedia |
+| Helena | AMARELO, sem especialidade | … → Clínico Geral | Clínico Geral |
+| João | AZUL + Dermatologia (indisponível) | … → Clínico Geral | Clínico Geral |
+
+---
+
+### Iterator — Luis _(a preencher pelo responsável)_
+
+**Problema.** _(descrever)_ — ponto de partida: `FilaService`.
+
+**Classes criadas e modificadas:** _(listar)_
+
+**Como verificar**
+
+```bash
+mvn test "-Dtest=<padrão dos testes do Iterator>"
+```
+
+---
+
+### Mediator — Yuri _(a preencher pelo responsável)_
+
+**Problema.** _(descrever)_ — ponto de partida: `ComunicacaoService`.
+
+**Classes criadas e modificadas:** _(listar)_
+
+**Como verificar**
+
+```bash
+mvn test "-Dtest=<padrão dos testes do Mediator>"
+```
+
+---
+
+### Command — Italo _(a preencher pelo responsável)_
+
+**Problema.** _(descrever)_ — ponto de partida: `AtendimentoService`.
+
+**Classes criadas e modificadas:** _(listar)_
+
+**Como verificar**
+
+```bash
+mvn test "-Dtest=<padrão dos testes do Command>"
+```
+
+---
+
+## Convenções do grupo
+
+Para que os quatro padrões convivam no mesmo repositório sem conflitos:
+
+1. **Um subpacote por padrão** em `src/br/edu/clinica/service/<tema>/` (ex.: `service/encaminhamento/`).
+   Não mover nem renomear arquivos existentes de `src/`.
+2. **Testes em `test/`**, espelhando o pacote da classe testada, com `@DisplayName` descritivo.
+   Use nomes de classe que permitam filtrar o padrão com `-Dtest=...`.
+3. **`AtendimentoController` é compartilhado** por Command, Chain of Responsibility e Iterator:
+   altere apenas o método ligado ao seu padrão.
+4. **Identifique o responsável** no Javadoc das classes criadas ou modificadas.
+5. **Rode `mvn test` antes de enviar** suas alterações. O `ClinicaMainTest` falha se alguma seção da
+   demonstração deixar de executar.
+6. Preencha a sua seção neste README: problema, classes criadas/modificadas e comando de verificação.
