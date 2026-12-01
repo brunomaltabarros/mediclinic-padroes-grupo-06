@@ -17,7 +17,7 @@ Repositório-base: [viniciusjlc/projeto-padroes-comportamentais](https://github.
 | Bruno Malta Barros | [brunomaltabarros](https://github.com/brunomaltabarros) | Chain of Responsibility | `EncaminhamentoService` | [relatório](docs/relatorios/relatorio-bruno-chain-of-responsibility.md) |
 | Luis _(sobrenome)_ | [LuisGuilherme1127](https://github.com/LuisGuilherme1127) | Iterator | `FilaService` | _(a adicionar)_ |
 | Yuri _(sobrenome)_ | [YuriDeMarco](https://github.com/YuriDeMarco) | Mediator | `ComunicacaoService` | _(a adicionar)_ |
-| Italo _(sobrenome)_ | _(a adicionar)_ | Command | `AtendimentoService` | _(a adicionar)_ |
+| Italo Guilherme Cardoso Barbosa | https://github.com/ItaloCard02 | Command | `AtendimentoService` | _(a adicionar)_ |
 
 ### Análise cruzada (Parte 3 dos relatórios)
 

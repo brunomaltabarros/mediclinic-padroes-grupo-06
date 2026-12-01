@@ -23,8 +23,12 @@ public class AtendimentoController {
         var c = new Consulta(p, m, LocalDateTime.now().plusDays(1));
 
         atendimentoService.criarConsulta(c);
-        atendimentoService.alterarConsulta(c);
+        atendimentoService.alterarConsulta(c, LocalDateTime.now().plusDays(2));
         atendimentoService.cancelarConsulta(c);
+
+        System.out.println("[Controller] Histórico de comandos: " + atendimentoService.consultarHistoricoComandos());
+        atendimentoService.desfazerUltimaOperacao();
+        System.out.println("[Controller] Estado após desfazer cancelamento: " + c.getEstado());
         view.linha();
     }
 
