@@ -1,0 +1,33 @@
+classDiagram
+    direction LR
+    class ClinicaMediator {
+        <<interface>>
+        +registrar(Setor)
+        +enviar(Setor remetente, String destino, String mensagem)
+        +enviarParaTodos(Setor remetente, String mensagem)
+    }
+    class CentralClinicaMediator {
+        -Map~String, Setor~ setores
+        +buscar(String nome) Setor
+    }
+    class Setor {
+        <<abstract>>
+        -String nome
+        #ClinicaMediator mediator
+        +enviar(String destino, String mensagem)
+        +enviarParaTodos(String mensagem)
+        +receber(String remetente, String mensagem)
+        #reagir(String remetente, String mensagem)*
+    }
+    class ComunicacaoService {
+        -CentralClinicaMediator mediator
+        +enviar(String de, String para, String msg)
+        +avisarTodos(String de, String msg)
+    }
+    ClinicaMediator <|.. CentralClinicaMediator
+    CentralClinicaMediator o--> "*" Setor : setores registrados
+    Setor --> ClinicaMediator : conhece apenas
+    Setor <|-- Recepcao
+    Setor <|-- Laboratorio
+    Setor <|-- Farmacia
+    ComunicacaoService --> CentralClinicaMediator : monta e usa
