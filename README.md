@@ -16,7 +16,7 @@ Repositório-base: [viniciusjlc/projeto-padroes-comportamentais](https://github.
 |---|---|---|---|---|
 | Bruno Malta Barros | [brunomaltabarros](https://github.com/brunomaltabarros) | Chain of Responsibility | `EncaminhamentoService` | [relatório](docs/relatorios/relatorio-bruno-chain-of-responsibility.md) |
 | Luis _(sobrenome)_ | [LuisGuilherme1127](https://github.com/LuisGuilherme1127) | Iterator | `FilaService` | _(a adicionar)_ |
-| Yuri _(sobrenome)_ | [YuriDeMarco](https://github.com/YuriDeMarco) | Mediator | `ComunicacaoService` | _(a adicionar)_ |
+| Yuri De Marco | [YuriDeMarco](https://github.com/YuriDeMarco) | Mediator | `ComunicacaoService` | [relatório](docs/relatorios/relatorio-yuri-mediator.md) |
 | Italo _(sobrenome)_ | _(a adicionar)_ | Command | `AtendimentoService` | _(a adicionar)_ |
 
 ### Análise cruzada (Parte 3 dos relatórios)
@@ -195,17 +195,54 @@ mvn test
 
 ---
 
-### Mediator — Yuri _(a preencher pelo responsável)_
+### Mediator — Yuri De Marco
 
-**Problema.** _(descrever)_ — ponto de partida: `ComunicacaoService`.
+**Problema.** O `ComunicacaoService` original tinha só um `printf("de -> para")` e um `TODO`: não existiam
+setores de verdade. Se cada setor (Recepção, Laboratório, Farmácia) passasse a chamar os outros
+diretamente, todos ficariam acoplados entre si, e cada novo setor ou regra de coordenação obrigaria a
+editar vários setores.
 
-**Classes criadas e modificadas:** _(listar)_
+**Solução.** Os setores conhecem apenas o mediador. O `CentralClinicaMediator` guarda os setores
+registrados, entrega as mensagens e concentra as regras de coordenação. Exemplo: quando o Laboratório
+avisa a Farmácia, o mediador também informa a Recepção, sem que nenhum setor saiba dessa regra.
+
+```
+Setor remetente ──> CentralClinicaMediator ──> Setor destinatário
+                          │
+                          └──> regras de coordenação (ex.: avisar a Recepção)
+```
+
+| Papel no padrão | Classe |
+|---|---|
+| Mediator | `ClinicaMediator` (interface) |
+| ConcreteMediator | `CentralClinicaMediator` |
+| Colleague | `Setor` (abstrata) |
+| ConcreteColleague | `Recepcao`, `Laboratorio`, `Farmacia` |
+| Client | `ComunicacaoService` |
+
+**Classes criadas e modificadas**
+
+| Arquivo | Situação | Papel |
+|---|---|---|
+| `src/br/edu/clinica/service/comunicacao/ClinicaMediator.java` | criado | Interface do mediador |
+| `src/br/edu/clinica/service/comunicacao/CentralClinicaMediator.java` | criado | Registro, entrega, aviso geral e regra Lab → Farmácia avisa Recepção |
+| `src/br/edu/clinica/service/comunicacao/Setor.java` | criado | Colleague abstrato: envia e recebe só pelo mediador |
+| `src/br/edu/clinica/service/comunicacao/Recepcao.java` | criado | ConcreteColleague |
+| `src/br/edu/clinica/service/comunicacao/Laboratorio.java` | criado | ConcreteColleague |
+| `src/br/edu/clinica/service/comunicacao/Farmacia.java` | criado | ConcreteColleague |
+| `src/br/edu/clinica/service/ComunicacaoService.java` | modificado | Client: registra os setores; assinatura `enviar(de, para, msg)` mantida |
+| `src/br/edu/clinica/controller/NotificacaoController.java` | modificado (só `comunicarEntreSetores()`) | Demonstra também o aviso para todos os setores |
+| `test/br/edu/clinica/service/comunicacao/MediatorComunicacaoTest.java` | criado | Testes do padrão |
 
 **Como verificar**
 
 ```bash
-mvn test "-Dtest=<padrão dos testes do Mediator>"
+mvn test "-Dtest=*Mediator*"
 ```
+
+Resultado esperado: 8 testes aprovados. Na demonstração (`mvn compile exec:java`), a seção
+**Mediator — Comunicação entre setores** mostra cada mensagem passando pelo mediador, o aviso automático
+à Recepção e o aviso geral da Recepção para os demais setores.
 
 ---
 

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant S as ComunicacaoService
+    participant L as Laboratorio
+    participant M as CentralClinicaMediator
+    participant F as Farmacia
+    participant R as Recepcao
+    S->>L: enviar("Farmacia", "Exame liberado...")
+    L->>M: enviar(this, "Farmacia", msg)
+    M->>F: receber("Laboratorio", msg)
+    Note over M: regra de coordenação centralizada
+    M->>R: receber("Mediator", "Exame concluído, medicação em preparo.")
