@@ -25,7 +25,7 @@ class EncaminhamentoServiceTest {
     @Test
     @DisplayName("A assinatura original encaminhar(Paciente) continua funcionando e envia à Triagem")
     void assinaturaOriginalContinuaFuncionando() {
-        Encaminhamento e = new EncaminhamentoService().encaminhar(new Paciente("Bruno", "088.222.744-03"));
+        Encaminhamento e = new EncaminhamentoService().encaminhar(new Paciente("Bruno", "111.222.333-44"));
 
         assertEquals("Triagem de Enfermagem", e.destino());
     }
