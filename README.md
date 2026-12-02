@@ -16,7 +16,7 @@ Repositório-base: [viniciusjlc/projeto-padroes-comportamentais](https://github.
 |---|---|---|---|---|
 | Bruno Malta Barros | [brunomaltabarros](https://github.com/brunomaltabarros) | Chain of Responsibility | `EncaminhamentoService` | [relatório](docs/relatorios/relatorio-bruno-chain-of-responsibility.md) |
 | Luis _(sobrenome)_ | [LuisGuilherme1127](https://github.com/LuisGuilherme1127) | Iterator | `FilaService` | _(a adicionar)_ |
-| Yuri _(sobrenome)_ | [YuriDeMarco](https://github.com/YuriDeMarco) | Mediator | `ComunicacaoService` | _(a adicionar)_ |
+| Yuri De Marco | [YuriDeMarco](https://github.com/YuriDeMarco) | Mediator | `ComunicacaoService` | [relatório](docs/relatorios/relatorio-yuri-mediator.md) |
 | Italo Guilherme Cardoso Barbosa | https://github.com/ItaloCard02 | Command | `AtendimentoService` | _(a adicionar)_ |
 
 ### Análise cruzada (Parte 3 dos relatórios)
@@ -166,31 +166,83 @@ Resultado esperado: 16 testes aprovados. Na demonstração (`mvn compile exec:ja
 
 ---
 
-### Iterator — Luis _(a preencher pelo responsável)_
+### Iterator — Luís Guilherme Aragão de Albuquerque
 
-**Problema.** _(descrever)_ — ponto de partida: `FilaService`.
+**Problema.** `FilaService` armazenava os pacientes em uma lista própria e também era responsável por percorrê-la e imprimir cada elemento. O iterador de `List` ficava restrito ao método de listagem, sem um agregado de fila que encapsulasse a navegação.
 
-**Classes criadas e modificadas:** _(listar)_
+**Justificativa.** O Iterator separa o acesso sequencial à fila de sua representação interna. A ordem de inserção é preservada (FIFO); não são introduzidas prioridades ou regras de triagem, que não existem no modelo atual.
+
+**Classes envolvidas**
+
+| Arquivo | Papel |
+|---|---|
+| `src/br/edu/clinica/service/fila/FilaPacientes.java` | Aggregate concreto: encapsula pacientes, rejeita `null` e cria iteradores. |
+| `src/br/edu/clinica/service/fila/FilaPacientesIterator.java` | ConcreteIterator: percorre uma fotografia da fila sem remover elementos. |
+| `src/br/edu/clinica/service/FilaService.java` | Client: delega armazenamento e percorre a fila por `Iterator<Paciente>`, mantendo a saída existente. |
+| `test/br/edu/clinica/service/fila/FilaPacientesIteratorTest.java` | Testes do agregado e do iterador. |
+| `test/br/edu/clinica/service/FilaServiceTest.java` | Testes de integração e preservação da saída. |
+
+**Participantes GoF.** Iterator: `java.util.Iterator<Paciente>`; ConcreteIterator: `FilaPacientesIterator`; Aggregate: `java.lang.Iterable<Paciente>`; ConcreteAggregate: `FilaPacientes`; Client: `FilaService`.
+
+Cada chamada a `iterator()` cria uma instância independente e uma fotografia estrutural da fila naquele momento. Assim, inclusões posteriores aparecem em iteradores novos e não alteram um percurso já iniciado. A fotografia exige uma cópia O(n) por iterador em memória e tempo; a travessia é O(n). A fila continua armazenada até que outras operações de negócio, fora do escopo deste padrão, venham a removê-la.
 
 **Como verificar**
 
 ```bash
-mvn test "-Dtest=<padrão dos testes do Iterator>"
+mvn test "-Dtest=FilaServiceTest,FilaPacientesIteratorTest"
+mvn test
 ```
 
 ---
 
-### Mediator — Yuri _(a preencher pelo responsável)_
+### Mediator — Yuri De Marco
 
-**Problema.** _(descrever)_ — ponto de partida: `ComunicacaoService`.
+**Problema.** O `ComunicacaoService` original tinha só um `printf("de -> para")` e um `TODO`: não existiam
+setores de verdade. Se cada setor (Recepção, Laboratório, Farmácia) passasse a chamar os outros
+diretamente, todos ficariam acoplados entre si, e cada novo setor ou regra de coordenação obrigaria a
+editar vários setores.
 
-**Classes criadas e modificadas:** _(listar)_
+**Solução.** Os setores conhecem apenas o mediador. O `CentralClinicaMediator` guarda os setores
+registrados, entrega as mensagens e concentra as regras de coordenação. Exemplo: quando o Laboratório
+avisa a Farmácia, o mediador também informa a Recepção, sem que nenhum setor saiba dessa regra.
+
+```
+Setor remetente ──> CentralClinicaMediator ──> Setor destinatário
+                          │
+                          └──> regras de coordenação (ex.: avisar a Recepção)
+```
+
+| Papel no padrão | Classe |
+|---|---|
+| Mediator | `ClinicaMediator` (interface) |
+| ConcreteMediator | `CentralClinicaMediator` |
+| Colleague | `Setor` (abstrata) |
+| ConcreteColleague | `Recepcao`, `Laboratorio`, `Farmacia` |
+| Client | `ComunicacaoService` |
+
+**Classes criadas e modificadas**
+
+| Arquivo | Situação | Papel |
+|---|---|---|
+| `src/br/edu/clinica/service/comunicacao/ClinicaMediator.java` | criado | Interface do mediador |
+| `src/br/edu/clinica/service/comunicacao/CentralClinicaMediator.java` | criado | Registro, entrega, aviso geral e regra Lab → Farmácia avisa Recepção |
+| `src/br/edu/clinica/service/comunicacao/Setor.java` | criado | Colleague abstrato: envia e recebe só pelo mediador |
+| `src/br/edu/clinica/service/comunicacao/Recepcao.java` | criado | ConcreteColleague |
+| `src/br/edu/clinica/service/comunicacao/Laboratorio.java` | criado | ConcreteColleague |
+| `src/br/edu/clinica/service/comunicacao/Farmacia.java` | criado | ConcreteColleague |
+| `src/br/edu/clinica/service/ComunicacaoService.java` | modificado | Client: registra os setores; assinatura `enviar(de, para, msg)` mantida |
+| `src/br/edu/clinica/controller/NotificacaoController.java` | modificado (só `comunicarEntreSetores()`) | Demonstra também o aviso para todos os setores |
+| `test/br/edu/clinica/service/comunicacao/MediatorComunicacaoTest.java` | criado | Testes do padrão |
 
 **Como verificar**
 
 ```bash
-mvn test "-Dtest=<padrão dos testes do Mediator>"
+mvn test "-Dtest=*Mediator*"
 ```
+
+Resultado esperado: 8 testes aprovados. Na demonstração (`mvn compile exec:java`), a seção
+**Mediator — Comunicação entre setores** mostra cada mensagem passando pelo mediador, o aviso automático
+à Recepção e o aviso geral da Recepção para os demais setores.
 
 ---
 

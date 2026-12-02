@@ -13,6 +13,7 @@ public class NotificacaoController {
         view.titulo("Mediator — Comunicação entre setores");
         comunicacaoService.enviar("Recepcao", "Laboratorio", "Paciente aguardando coleta.");
         comunicacaoService.enviar("Laboratorio", "Farmacia", "Exame liberado; preparar medicação.");
+        comunicacaoService.avisarTodos("Recepcao", "Clínica fecha às 18h hoje."); // Mediator — Yuri De Marco
         view.linha();
     }
 
