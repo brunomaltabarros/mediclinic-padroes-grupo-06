@@ -30,7 +30,7 @@ public class AtendimentoController {
 
     public void encaminharPaciente(){
         view.titulo("Chain of Responsibility — Encaminhamento");
-        var p = new Paciente("Bruno", "111.222.333-44");
+        var p = new Paciente("Bruno", "088.222.744-03");
         encaminhamentoService.encaminhar(p);
         view.linha();
     }

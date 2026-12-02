@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as AtendimentoController
+    participant S as EncaminhamentoService
+    participant T as TriagemHandler
+    participant E as EmergenciaHandler
+    C->>S: encaminhar(VERMELHO + Cardiologia)
+    S->>T: encaminhar(solicitacao)
+    T->>T: podeTratar? não (já triada)
+    T->>E: processar(solicitacao, [Triagem])
+    E->>E: podeTratar? sim (VERMELHO)
+    E-->>T: Encaminhamento(Pronto-Socorro)
+    T-->>S: Encaminhamento (retorno)
+    S-->>C: Encaminhamento
