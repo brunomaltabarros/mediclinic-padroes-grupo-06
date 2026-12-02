@@ -5,7 +5,7 @@
 | **Aluno** | Yuri De Marco |
 | **Grupo** | 06 |
 | **Padrão implementado** | Mediator |
-| **Segundo padrão analisado** | Iterator (implementado por Luis) |
+| **Segundo padrão analisado** | Iterator (implementado por Luís Guilherme Aragão de Albuquerque) |
 | **Repositório coletivo** | https://github.com/brunomaltabarros/mediclinic-padroes-grupo-06 |
 
 **Arquivos citados neste relatório**
@@ -19,6 +19,13 @@
 - `src/br/edu/clinica/service/comunicacao/Farmacia.java` (criado)
 - `src/br/edu/clinica/controller/NotificacaoController.java` (modificado apenas no método `comunicarEntreSetores()`)
 - `test/br/edu/clinica/service/comunicacao/MediatorComunicacaoTest.java` (criado)
+
+Arquivos do colega citados na Parte 3:
+
+- `src/br/edu/clinica/service/FilaService.java`
+- `src/br/edu/clinica/service/fila/FilaPacientes.java`
+- `src/br/edu/clinica/service/fila/FilaPacientesIterator.java`
+- `test/br/edu/clinica/service/fila/FilaPacientesIteratorTest.java`
 
 # Parte 2 — Padrão implementado: Mediator
 
@@ -357,23 +364,137 @@ mvn compile exec:java
 | Incluir um setor | — | Criar a classe e chamar `registrar()` |
 | Testes automatizados | Nenhum | 8 testes do padrão e 1 de integração do grupo |
 
-# Parte 3 — Análise de outro padrão
-
-> **Seção pendente.** Esta parte analisa o padrão Iterator, implementado por Luis, e será escrita
-> depois que a implementação dele estiver no repositório coletivo, pois precisa citar arquivos,
-> classes e trechos reais do código.
+# Parte 3 — Análise de outro padrão: Iterator
 
 ## 6. Propósito do padrão e problema resolvido no MediClinic
 
-_(pendente)_
+O Iterator, segundo Gamma et al. (2000), **fornece uma forma de acessar os elementos de um objeto
+agregado em sequência, sem expor sua representação interna**. Quem percorre a coleção só usa duas
+perguntas, "tem próximo?" (`hasNext`) e "qual é o próximo?" (`next`), sem saber se por trás há uma
+lista, um vetor ou outra estrutura.
+
+No MediClinic, o padrão foi aplicado à **fila de pacientes aguardando atendimento**. Na versão original,
+o `FilaService` guardava os pacientes numa `List` própria e ele mesmo a percorria. A estrutura da fila e
+a forma de navegar por ela estavam misturadas no service:
+
+```java
+// src/br/edu/clinica/service/FilaService.java (versão original)
+public class FilaService {
+    private final List<Paciente> fila = new ArrayList<>();
+    public void adicionar(Paciente p){ fila.add(p); }
+    public void listar(){
+        // TODO alunos: criar classe FilaPacientes que implementa Iterable<Paciente>.
+        Iterator<Paciente> it = fila.iterator();
+        while (it.hasNext()) {
+            System.out.println("[Service] Na fila: " + it.next());
+        }
+    }
+}
+```
+
+O problema é que não existia um objeto "fila de pacientes": qualquer regra sobre a fila (como ela é
+guardada, em que ordem é percorrida, se pode ser alterada durante o percurso) teria de ser escrita
+dentro do service. O Iterator resolve isso criando um **agregado próprio para a fila** e um
+**iterador próprio para percorrê-la**, de modo que o service apenas consome o percurso.
 
 ## 7. Componentes centrais da implementação do colega
 
-_(pendente)_
+| Papel no padrão | Classe | Responsabilidade |
+|---|---|---|
+| Aggregate | `FilaPacientes` (implementa `Iterable<Paciente>`) | Guarda os pacientes e cria iteradores |
+| ConcreteIterator | `FilaPacientesIterator` (implementa `Iterator<Paciente>`) | Percorre a fila em ordem de chegada (FIFO) |
+| Client | `FilaService` | Adiciona pacientes e lista a fila usando só o iterador |
+
+O Luís usou as interfaces `Iterable` e `Iterator` do próprio Java no lugar de criar interfaces novas.
+É uma boa decisão: a fila passa a funcionar com qualquer código Java que saiba percorrer coleções,
+inclusive o `for-each`.
+
+**O agregado esconde a lista.** A `List` agora é privada em `FilaPacientes`, e a única forma de ler a
+fila de fora é pedir um iterador:
+
+```java
+// src/br/edu/clinica/service/fila/FilaPacientes.java (trecho)
+public class FilaPacientes implements Iterable<Paciente> {
+    private final List<Paciente> pacientes = new ArrayList<>();
+
+    public void adicionar(Paciente paciente) {
+        pacientes.add(Objects.requireNonNull(paciente, "paciente não pode ser nulo"));
+    }
+
+    @Override
+    public Iterator<Paciente> iterator() {
+        return new FilaPacientesIterator(pacientes);
+    }
+}
+```
+
+**O iterador trabalha sobre uma "fotografia" da fila.** O ponto mais interessante da implementação está
+no construtor do `FilaPacientesIterator`: ele copia a lista com `List.copyOf` no momento em que é criado.
+Assim, um paciente que chega durante o percurso não bagunça a listagem em andamento; ele só aparece no
+próximo iterador. O iterador também guarda a própria posição, então dois iteradores podem percorrer a
+mesma fila de forma independente.
+
+```java
+// src/br/edu/clinica/service/fila/FilaPacientesIterator.java (trecho)
+FilaPacientesIterator(List<Paciente> pacientes) {
+    this.fotografia = List.copyOf(pacientes);
+}
+
+@Override
+public Paciente next() {
+    if (!hasNext()) {
+        throw new NoSuchElementException("Não há mais pacientes na fila");
+    }
+    return fotografia.get(posicao++);
+}
+
+@Override
+public void remove() {
+    throw new UnsupportedOperationException("O iterador não remove pacientes da fila");
+}
+```
+
+O `remove()` lança exceção de propósito: **percorrer a fila não pode tirar ninguém dela**.
+
+**O service só consome o percurso.** O `FilaService` manteve os mesmos métodos públicos, mas não conhece
+mais a estrutura interna da fila:
+
+```java
+// src/br/edu/clinica/service/FilaService.java (trecho)
+private final FilaPacientes fila = new FilaPacientes();
+
+public void listar(){
+    Iterator<Paciente> it = fila.iterator();
+    while (it.hasNext()) {
+        System.out.println("[Service] Na fila: " + it.next());
+    }
+}
+```
+
+O teste `FilaPacientesIteratorTest` comprova esses comportamentos com 12 cenários, entre eles a ordem
+FIFO, a independência entre dois iteradores, a fotografia que não muda com novas adições e a proibição
+de remover pacientes durante o percurso.
 
 ## 8. Situação em que o padrão não seria adequado
 
-_(pendente)_
+O Iterator, do jeito que foi implementado, **não seria adequado para chamar os pacientes por
+prioridade de risco**. Na triagem, um paciente classificado como vermelho deve ser atendido antes de um
+verde que chegou primeiro, e a ordem precisa se reorganizar a cada nova chegada. O iterador do Luís
+percorre uma fotografia em ordem de chegada; ele mostra quem está na fila, mas não decide quem é o
+próximo a ser atendido. Para isso, o mais adequado é a própria estrutura de dados certa, como uma
+`PriorityQueue` ordenada pelo risco, que já entrega o paciente mais urgente com `poll()`.
+
+O padrão também não compensaria quando:
+
+- **a coleção é simples e só é percorrida de um jeito.** Se a clínica tivesse apenas uma lista
+  percorrida uma única vez, num único lugar, um `for-each` sobre a própria `List` resolveria; criar
+  duas classes novas seria complexidade sem ganho. O Iterator vale a pena quando a coleção precisa ser
+  protegida ou percorrida de formas diferentes.
+- **a fila é muito grande e percorrida com frequência.** Como cada iterador copia a lista inteira, uma
+  fila com milhares de pacientes listada várias vezes por segundo gastaria memória e tempo à toa. Nesse
+  caso, seria melhor um iterador sem cópia, que detecta alterações durante o percurso.
+- **é preciso acesso direto a uma posição.** Para responder "quem é o 5º da fila?", o Iterator obriga a
+  andar elemento por elemento; um método de acesso por índice seria mais direto.
 
 # Referências
 
