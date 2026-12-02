@@ -166,16 +166,31 @@ Resultado esperado: 16 testes aprovados. Na demonstração (`mvn compile exec:ja
 
 ---
 
-### Iterator — Luis _(a preencher pelo responsável)_
+### Iterator — Luís Guilherme Aragão de Albuquerque
 
-**Problema.** _(descrever)_ — ponto de partida: `FilaService`.
+**Problema.** `FilaService` armazenava os pacientes em uma lista própria e também era responsável por percorrê-la e imprimir cada elemento. O iterador de `List` ficava restrito ao método de listagem, sem um agregado de fila que encapsulasse a navegação.
 
-**Classes criadas e modificadas:** _(listar)_
+**Justificativa.** O Iterator separa o acesso sequencial à fila de sua representação interna. A ordem de inserção é preservada (FIFO); não são introduzidas prioridades ou regras de triagem, que não existem no modelo atual.
+
+**Classes envolvidas**
+
+| Arquivo | Papel |
+|---|---|
+| `src/br/edu/clinica/service/fila/FilaPacientes.java` | Aggregate concreto: encapsula pacientes, rejeita `null` e cria iteradores. |
+| `src/br/edu/clinica/service/fila/FilaPacientesIterator.java` | ConcreteIterator: percorre uma fotografia da fila sem remover elementos. |
+| `src/br/edu/clinica/service/FilaService.java` | Client: delega armazenamento e percorre a fila por `Iterator<Paciente>`, mantendo a saída existente. |
+| `test/br/edu/clinica/service/fila/FilaPacientesIteratorTest.java` | Testes do agregado e do iterador. |
+| `test/br/edu/clinica/service/FilaServiceTest.java` | Testes de integração e preservação da saída. |
+
+**Participantes GoF.** Iterator: `java.util.Iterator<Paciente>`; ConcreteIterator: `FilaPacientesIterator`; Aggregate: `java.lang.Iterable<Paciente>`; ConcreteAggregate: `FilaPacientes`; Client: `FilaService`.
+
+Cada chamada a `iterator()` cria uma instância independente e uma fotografia estrutural da fila naquele momento. Assim, inclusões posteriores aparecem em iteradores novos e não alteram um percurso já iniciado. A fotografia exige uma cópia O(n) por iterador em memória e tempo; a travessia é O(n). A fila continua armazenada até que outras operações de negócio, fora do escopo deste padrão, venham a removê-la.
 
 **Como verificar**
 
 ```bash
-mvn test "-Dtest=<padrão dos testes do Iterator>"
+mvn test "-Dtest=FilaServiceTest,FilaPacientesIteratorTest"
+mvn test
 ```
 
 ---
